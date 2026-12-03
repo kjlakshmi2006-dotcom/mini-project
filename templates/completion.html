@@ -1,0 +1,45 @@
+{% extends "layout.html" %}
+{% block title %}Subject Completed — AdaptLearn{% endblock %}
+
+{% block content %}
+<div class="hero-banner" style="text-align: center; padding: 3rem 2rem;">
+    <div style="font-size: 3.25rem; margin-bottom: 0.75rem;"><i class="fa-solid fa-trophy"></i></div>
+    <span class="badge" style="background: rgba(255,255,255,0.2); color: #ffffff; margin-bottom: 0.65rem;">
+        100% Subject Mastery Achieved
+    </span>
+    <h1 style="font-size: 2.2rem; font-weight: 900; margin-bottom: 0.5rem;">
+        Congratulations, {{ student.name or student.username }}!
+    </h1>
+    <p style="max-width: 640px; margin: 0 auto; font-size: 1rem;">
+        You have completed all 5 topics in <strong>{{ overview.subject.name }}</strong> with &ge;70% mastery on every Final Quiz!
+    </p>
+</div>
+
+<div class="card" style="max-width: 760px; margin: 0 auto; text-align: center; border: 2px solid var(--blue-200); padding: 2.25rem;">
+    <div style="font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--blue-600);">
+        AdaptLearn Certificate of Completion
+    </div>
+    <h2 style="font-size: 1.85rem; font-weight: 900; color: var(--blue-900); margin: 0.65rem 0;">
+        {{ student.name or student.username }}
+    </h2>
+    <p style="font-size: 0.96rem; color: var(--slate-600); margin-bottom: 1.5rem;">
+        Successfully completed the adaptive learning curriculum for <strong>{{ overview.subject.name }}</strong>
+        at the <strong>{{ overview.level }}</strong> tier (Initial Score: {{ overview.initial_score }}%).
+    </p>
+
+    <div style="display: flex; justify-content: center; gap: 0.65rem; flex-wrap: wrap; margin-bottom: 1.75rem;">
+        {% for t in overview.topics %}
+        <span class="badge badge-green"><i class="fa-solid fa-check"></i> {{ t.name }} ({{ t.final_score }}%)</span>
+        {% endfor %}
+    </div>
+
+    <div style="display: flex; justify-content: center; gap: 0.85rem; flex-wrap: wrap;">
+        <a href="{{ url_for('progress_report') }}" class="btn btn-outline">
+            <i class="fa-solid fa-chart-column"></i> View Full Progress Report
+        </a>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-primary">
+            <i class="fa-solid fa-grid-2"></i> Explore Next Subject
+        </a>
+    </div>
+</div>
+{% endblock %}

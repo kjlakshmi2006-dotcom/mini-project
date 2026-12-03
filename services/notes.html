@@ -1,0 +1,94 @@
+{% extends "layout.html" %}
+{% block title %}{{ data.topic.name }} ({{ data.level }}) — AdaptLearn{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;">
+    <a href="{{ url_for('subject_view', subject_code=data.subject.code) }}" class="btn btn-outline" style="padding: 0.45rem 0.9rem; font-size: 0.85rem;">
+        <i class="fa-solid fa-arrow-left"></i> Back to {{ data.subject.name }} Topics
+    </a>
+    <span class="badge badge-blue">
+        <i class="fa-solid fa-wand-magic-sparkles"></i> Adapted Content: {{ data.level }} Level
+    </span>
+</div>
+
+<div class="hero-banner">
+    <span class="badge" style="background: rgba(255,255,255,0.2); color: #ffffff; margin-bottom: 0.5rem;">
+        {{ data.subject.name }} &bull; Topic {{ data.topic.order }} of 5 &bull; {{ data.level }} Track
+    </span>
+    <h1 style="font-size: 1.85rem; font-weight: 800; margin-bottom: 0.35rem;">{{ data.content.title }}</h1>
+    <p style="font-size: 0.95rem;">{{ data.content.summary }}</p>
+</div>
+
+<!-- Adaptive Video Section -->
+<div class="card" style="margin-bottom: 1.5rem;">
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.9rem; flex-wrap: wrap; gap: 0.5rem;">
+        <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--blue-900);">
+            <i class="fa-solid fa-circle-play" style="color: var(--blue-600);"></i> {{ data.level }} Video Lesson: {{ data.content.video_title }}
+        </h2>
+        <span class="badge badge-blue"><i class="fa-solid fa-clock"></i> {{ data.content.duration }}</span>
+    </div>
+
+    <div class="video-wrapper">
+        <iframe src="{{ data.content.video_url }}"
+                title="{{ data.content.video_title }}"
+                frameborder="0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen>
+        </iframe>
+    </div>
+</div>
+
+<!-- Adaptive Structured Notes Section -->
+<div class="card" style="margin-bottom: 1.5rem;">
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; padding-bottom: 0.65rem; border-bottom: 1px solid var(--blue-100); flex-wrap: wrap; gap: 0.5rem;">
+        <h2 style="font-size: 1.2rem; font-weight: 800; color: var(--blue-900);">
+            <i class="fa-solid fa-book-open" style="color: var(--blue-600);"></i> {{ data.level }} Study Notes
+        </h2>
+        <span class="badge badge-green">Tailored for {{ data.level }} Learners</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 1.1rem;">
+        {% for sec in data.content.sections %}
+        <div style="padding: 1rem 1.15rem; border-radius: 14px; background: var(--blue-50); border: 1px solid var(--blue-100);">
+            <h3 style="font-size: 1.02rem; font-weight: 800; color: var(--blue-900); margin-bottom: 0.35rem;">{{ loop.index }}. {{ sec.heading }}</h3>
+            <p style="font-size: 0.94rem; color: var(--slate-700);">{{ sec.body }}</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if data.content.example %}
+    <div style="margin-top: 1.25rem;">
+        <h3 style="font-size: 0.95rem; font-weight: 800; color: var(--blue-900); margin-bottom: 0.5rem;">
+            <i class="fa-solid fa-terminal" style="color: var(--blue-600);"></i> Worked Example / Key Formulas
+        </h3>
+        <pre class="code-box"><code>{{ data.content.example }}</code></pre>
+    </div>
+    {% endif %}
+
+    {% if data.content.key_points %}
+    <div style="margin-top: 1.25rem; padding: 1rem 1.2rem; border-radius: 14px; background: #f0fdf4; border: 1px solid #bbf7d0;">
+        <h3 style="font-size: 0.95rem; font-weight: 800; color: #166534; margin-bottom: 0.45rem;">
+            <i class="fa-solid fa-key"></i> Key Takeaways to Remember
+        </h3>
+        <ul style="padding-left: 1.25rem; font-size: 0.9rem; color: #14532d; display: flex; flex-direction: column; gap: 0.3rem;">
+            {% for kp in data.content.key_points %}
+            <li>{{ kp }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Final Quiz CTA -->
+<div class="card" style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border: 2px solid var(--blue-200);">
+    <div>
+        <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--blue-900);">Ready to Test Your Mastery?</h3>
+        <p style="font-size: 0.88rem; color: var(--slate-600);">
+            Take the 10-question <strong>{{ data.level }} Final Quiz</strong> for {{ data.topic.name }}. Score &ge; 70% to unlock the next topic!
+        </p>
+    </div>
+    <a href="{{ url_for('final_quiz', subject_code=data.subject.code, topic_slug=data.topic.slug) }}" class="btn btn-primary" style="padding: 0.9rem 1.75rem; font-size: 0.98rem;">
+        <i class="fa-solid fa-pen-to-square"></i> Take Final Quiz (10 MCQs)
+    </a>
+</div>
+{% endblock %}

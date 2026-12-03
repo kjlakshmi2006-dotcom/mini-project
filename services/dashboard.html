@@ -1,0 +1,105 @@
+{% extends "layout.html" %}
+{% block title %}Dashboard — AdaptLearn{% endblock %}
+
+{% block content %}
+<div class="hero-banner">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap;">
+        <div>
+            <span class="badge" style="background: rgba(255,255,255,0.2); color: #ffffff; margin-bottom: 0.5rem;">
+                <i class="fa-solid fa-graduation-cap"></i> Student Learning Hub
+            </span>
+            <h1 style="font-size: 1.85rem; font-weight: 800; margin-bottom: 0.35rem;">
+                Welcome, {{ student.name or student.username }}!
+            </h1>
+            <p style="font-size: 0.95rem;">
+                Select one of the 4 subjects below to start your 10-question Initial Quiz or continue learning your unlocked topics.
+            </p>
+        </div>
+
+        <div style="background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.28); border-radius: 16px; padding: 1rem 1.25rem; min-width: 240px;">
+            <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #dbeafe;">Overall Curriculum Progress</div>
+            <div style="font-size: 1.5rem; font-weight: 800; margin: 0.25rem 0;">{{ total_completed }} / 20 Topics ({{ overall_pct }}%)</div>
+            <div class="progress-track" style="background: rgba(255,255,255,0.22); border: none;">
+                <div class="progress-fill" style="width: {{ overall_pct }}%; background: #ffffff;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.75rem;">
+    <h2 style="font-size: 1.25rem; color: var(--blue-900); font-weight: 800;">
+        <i class="fa-solid fa-book-bookmark" style="color: var(--blue-600);"></i> Select Subject (4 Subjects &bull; 5 Topics Each)
+    </h2>
+    <a href="{{ url_for('progress_report') }}" class="btn btn-outline">
+        <i class="fa-solid fa-chart-column"></i> Open Full Progress Report
+    </a>
+</div>
+
+<div class="grid-2">
+    {% for subj in subjects %}
+    <div class="card card-hover" style="display: flex; flex-direction: column; justify-content: space-between; gap: 1rem;">
+        <div>
+            <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.85rem;">
+                <div style="display: flex; align-items: center; gap: 0.85rem;">
+                    <div class="brand-icon" style="width: 48px; height: 48px; font-size: 1.35rem;">
+                        <i class="{{ subj.icon }}"></i>
+                    </div>
+                    <div>
+                        <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--blue-900);">{{ subj.name }}</h3>
+                        <span style="font-size: 0.8rem; color: var(--slate-600);">5 Topics &bull; Adaptive Notes &amp; Videos</span>
+                    </div>
+                </div>
+
+                {% if subj.is_completed %}
+                    <span class="badge badge-green"><i class="fa-solid fa-circle-check"></i> Completed</span>
+                {% elif subj.has_initial_quiz %}
+                    <span class="badge badge-blue"><i class="fa-solid fa-layer-group"></i> Level: {{ subj.level }}</span>
+                {% else %}
+                    <span class="badge badge-amber"><i class="fa-solid fa-stopwatch"></i> Initial Quiz Pending</span>
+                {% endif %}
+            </div>
+
+            <p style="font-size: 0.9rem; color: var(--slate-600); margin-bottom: 1rem;">{{ subj.tagline }}</p>
+
+            <!-- Topic Pills -->
+            <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1.1rem;">
+                {% for t in subj.topics %}
+                <span style="font-size: 0.76rem; padding: 0.25rem 0.6rem; border-radius: 8px; background: var(--blue-50); color: var(--blue-900); border: 1px solid var(--blue-100); font-weight: 600;">
+                    {{ t.order }}. {{ t.name }}
+                </span>
+                {% endfor %}
+            </div>
+
+            <!-- Subject Progress Bar -->
+            <div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 700; color: var(--slate-700); margin-bottom: 0.35rem;">
+                    <span>Progress: {{ subj.completed_topics }} / {{ subj.total_topics }} Topics</span>
+                    <span style="color: var(--blue-600);">{{ subj.progress_pct }}%</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" style="width: {{ subj.progress_pct }}%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--slate-100); flex-wrap: wrap;">
+            {% if subj.has_initial_quiz %}
+                <span style="font-size: 0.82rem; color: var(--slate-600); font-weight: 600;">
+                    Initial Score: <strong style="color: var(--blue-700);">{{ subj.initial_score }}%</strong>
+                </span>
+                <a href="{{ url_for('subject_view', subject_code=subj.code) }}" class="btn btn-primary">
+                    <i class="fa-solid fa-arrow-right"></i> Open Subject Topics
+                </a>
+            {% else %}
+                <span style="font-size: 0.82rem; color: var(--slate-600); font-weight: 600;">
+                    10 Basic MCQs &bull; 10 Min Timer
+                </span>
+                <a href="{{ url_for('subject_view', subject_code=subj.code) }}" class="btn btn-primary">
+                    <i class="fa-solid fa-play"></i> Start Initial Quiz
+                </a>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

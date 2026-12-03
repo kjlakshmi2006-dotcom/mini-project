@@ -1,0 +1,89 @@
+{% extends "layout.html" %}
+{% block title %}
+    {% if quiz_type == 'initial' %}Initial Quiz: {{ subject.name }}{% else %}Final Quiz: {{ topic.name }}{% endif %} — AdaptLearn
+{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 1rem;">
+    <a href="{{ url_for('subject_view', subject_code=subject.code) if quiz_type == 'final' else url_for('dashboard') }}" class="btn btn-outline" style="padding: 0.45rem 0.9rem; font-size: 0.85rem;">
+        <i class="fa-solid fa-arrow-left"></i> Back
+    </a>
+</div>
+
+<div class="hero-banner" style="padding: 1.75rem 2rem; margin-bottom: 1.25rem;">
+    <span class="badge" style="background: rgba(255,255,255,0.2); color: #ffffff; margin-bottom: 0.45rem;">
+        {% if quiz_type == 'initial' %}
+            <i class="fa-solid fa-clipboard-check"></i> Initial Level Assessment &bull; Basic Foundational MCQs
+        {% else %}
+            <i class="fa-solid fa-award"></i> Topic Final Quiz &bull; Adapted for {{ level }} Level
+        {% endif %}
+    </span>
+    <h1 style="font-size: 1.65rem; font-weight: 800; margin-bottom: 0.25rem;">
+        {% if quiz_type == 'initial' %}
+            {{ subject.name }} — Initial Diagnostic Quiz (10 MCQs)
+        {% else %}
+            {{ subject.name }}: {{ topic.name }} — Final Quiz (10 MCQs)
+        {% endif %}
+    </h1>
+    <p style="font-size: 0.92rem;">
+        {% if quiz_type == 'initial' %}
+            Answer these 10 basic questions within 10 minutes. AI will classify your level (&lt;40% Basic, 40–70% Intermediate, &gt;70% Advanced) and detect weak sub-topics.
+        {% else %}
+            Score <strong>70% or higher</strong> to complete this topic and unlock the next topic. All 10 questions are different from the Initial Quiz.
+        {% endif %}
+    </p>
+</div>
+
+<!-- Sticky Timer & Progress Bar -->
+<div class="quiz-timer-bar">
+    <div style="display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap;">
+        <span class="badge badge-blue"><i class="fa-solid fa-list-check"></i> Answered: <strong id="answered-count" style="margin-left:0.25rem;">0 / {{ questions|length }}</strong></span>
+        <span class="badge badge-gray"><i class="fa-solid fa-layer-group"></i> Difficulty: {{ 'Basic (Easiest)' if quiz_type == 'initial' else level }}</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 0.65rem;">
+        <span style="font-size: 0.85rem; font-weight: 700; color: var(--slate-600);"><i class="fa-solid fa-clock"></i> Time Remaining:</span>
+        <span id="quiz-timer" class="timer-badge">10:00</span>
+    </div>
+</div>
+
+<form id="adaptive-quiz-form" method="POST" action="{{ submit_url }}" data-total="{{ questions|length }}" data-duration="{{ duration_seconds }}">
+    <div style="display: flex; flex-direction: column; gap: 1.15rem;">
+        {% for q in questions %}
+        <div class="card">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.65rem; padding-bottom: 0.55rem; border-bottom: 1px solid var(--slate-100); flex-wrap: wrap; gap: 0.5rem;">
+                <span style="font-weight: 800; color: var(--blue-700); font-size: 0.9rem;">
+                    Question {{ q.index }} of {{ questions|length }}
+                </span>
+                <span class="badge badge-blue">Sub-Topic: {{ q.sub_topic }}</span>
+            </div>
+
+            <p style="font-size: 1rem; font-weight: 600; color: var(--slate-900); margin-bottom: 1rem;">
+                {{ q.question }}
+            </p>
+
+            <div class="grid-2" style="gap: 0.75rem;">
+                {% for letter in ['A', 'B', 'C', 'D'] %}
+                <label class="option-card">
+                    <input type="radio" name="q_{{ q.index }}" value="{{ letter }}" style="margin-top: 0.25rem; accent-color: var(--blue-600);">
+                    <div>
+                        <strong style="color: var(--blue-700); margin-right: 0.35rem;">{{ letter }}.</strong>
+                        <span style="font-size: 0.92rem; color: var(--slate-800);">{{ q.options[letter] }}</span>
+                    </div>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="card" style="margin-top: 1.5rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
+        <p style="font-size: 0.9rem; color: var(--slate-600);">
+            <i class="fa-solid fa-circle-info" style="color: var(--blue-600);"></i>
+            After submitting, you will see your score, AI weak-topic report, and full answer review with explanations.
+        </p>
+        <button type="submit" class="btn btn-primary" style="padding: 0.9rem 2rem; font-size: 1rem;">
+            <i class="fa-solid fa-paper-plane"></i> Submit Quiz &amp; View Results
+        </button>
+    </div>
+</form>
+{% endblock %}

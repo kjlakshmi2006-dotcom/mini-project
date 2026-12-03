@@ -1,0 +1,80 @@
+{% extends "layout.html" %}
+{% block title %}AdaptLearn — AI-Based Adaptive Learning Framework{% endblock %}
+
+{% block content %}
+<div class="hero-banner" style="padding: 3rem 2.25rem; text-align: center;">
+    <span class="badge" style="background: rgba(255,255,255,0.2); color: #ffffff; margin-bottom: 1rem;">
+        <i class="fa-solid fa-sparkles"></i> AI-Powered Adaptive Learning Framework
+    </span>
+    <h1 style="font-size: 2.3rem; font-weight: 800; line-height: 1.2; margin-bottom: 0.9rem;">
+        Learn Smarter at Your Exact Level with <span style="text-decoration: underline; text-decoration-color: #93c5fd;">AdaptLearn</span>
+    </h1>
+    <p style="max-width: 720px; margin: 0 auto 1.75rem; font-size: 1.05rem;">
+        Take a 10-question diagnostic quiz, get classified automatically into <strong>Basic</strong>, <strong>Intermediate</strong>, or <strong>Advanced</strong>, identify weak sub-topics, and master engineering &amp; programming subjects step-by-step.
+    </p>
+    <div style="display: flex; gap: 0.9rem; justify-content: center; flex-wrap: wrap;">
+        {% if current_user %}
+            <a href="{{ url_for('dashboard') }}" class="btn btn-white" style="padding: 0.85rem 1.75rem; font-size: 1rem;">
+                <i class="fa-solid fa-rocket"></i> Go to Dashboard
+            </a>
+            <a href="{{ url_for('progress_report') }}" class="btn" style="background: rgba(255,255,255,0.16); color: #ffffff; border: 1.5px solid rgba(255,255,255,0.35); padding: 0.85rem 1.5rem;">
+                <i class="fa-solid fa-chart-line"></i> View Progress Report
+            </a>
+        {% else %}
+            <a href="{{ url_for('register') }}" class="btn btn-white" style="padding: 0.85rem 1.75rem; font-size: 1rem;">
+                <i class="fa-solid fa-user-plus"></i> Register Now
+            </a>
+            <a href="{{ url_for('login') }}" class="btn" style="background: rgba(255,255,255,0.16); color: #ffffff; border: 1.5px solid rgba(255,255,255,0.35); padding: 0.85rem 1.5rem;">
+                <i class="fa-solid fa-right-to-bracket"></i> Student Login
+            </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="grid-4" style="margin-bottom: 1.75rem;">
+    <div class="card">
+        <div style="color: var(--blue-600); font-size: 1.5rem; margin-bottom: 0.6rem;"><i class="fa-solid fa-stopwatch"></i></div>
+        <h3 style="font-size: 1rem; margin-bottom: 0.35rem;">1. 10-Min Initial Quiz</h3>
+        <p style="font-size: 0.88rem; color: var(--slate-600);">10 foundational MCQs evaluate your starting understanding per subject.</p>
+    </div>
+    <div class="card">
+        <div style="color: var(--blue-600); font-size: 1.5rem; margin-bottom: 0.6rem;"><i class="fa-solid fa-brain"></i></div>
+        <h3 style="font-size: 1rem; margin-bottom: 0.35rem;">2. AI Level &amp; Weak Spots</h3>
+        <p style="font-size: 0.88rem; color: var(--slate-600);">Classifies Basic (&lt;40%), Intermediate (40–70%), or Advanced (&gt;70%) and pinpoints weak sub-topics.</p>
+    </div>
+    <div class="card">
+        <div style="color: var(--blue-600); font-size: 1.5rem; margin-bottom: 0.6rem;"><i class="fa-solid fa-book-open-reader"></i></div>
+        <h3 style="font-size: 1rem; margin-bottom: 0.35rem;">3. Adapted Notes &amp; Clips</h3>
+        <p style="font-size: 0.88rem; color: var(--slate-600);">Every topic delivers notes, videos, and practice problems tailored to your exact tier.</p>
+    </div>
+    <div class="card">
+        <div style="color: var(--blue-600); font-size: 1.5rem; margin-bottom: 0.6rem;"><i class="fa-solid fa-lock-open"></i></div>
+        <h3 style="font-size: 1rem; margin-bottom: 0.35rem;">4. Mastery Unlock Loop</h3>
+        <p style="font-size: 0.88rem; color: var(--slate-600);">Score &ge;70% on each 10-MCQ Final Quiz to unlock the next topic and track improvement.</p>
+    </div>
+</div>
+
+<div class="card">
+    <h2 style="font-size: 1.2rem; color: var(--blue-900); margin-bottom: 1rem;">
+        <i class="fa-solid fa-layer-group" style="color: var(--blue-600);"></i> 4 Specialized Subjects &bull; 20 Adaptive Topics
+    </h2>
+    <div class="grid-4">
+        <div style="padding: 1rem; border-radius: 14px; background: var(--blue-50); border: 1px solid var(--blue-100);">
+            <strong style="color: var(--blue-900);"><i class="fa-brands fa-python"></i> Python</strong>
+            <p style="font-size: 0.82rem; color: var(--slate-600); margin-top: 0.3rem;">Basics, Loops, Functions, OOP, File Handling &amp; Exception</p>
+        </div>
+        <div style="padding: 1rem; border-radius: 14px; background: var(--blue-50); border: 1px solid var(--blue-100);">
+            <strong style="color: var(--blue-900);"><i class="fa-solid fa-code"></i> C Programming</strong>
+            <p style="font-size: 0.82rem; color: var(--slate-600); margin-top: 0.3rem;">Basics, Loops &amp; Conditions, Functions &amp; Arrays, Pointers &amp; Structures, File Handling</p>
+        </div>
+        <div style="padding: 1rem; border-radius: 14px; background: var(--blue-50); border: 1px solid var(--blue-100);">
+            <strong style="color: var(--blue-900);"><i class="fa-solid fa-bolt"></i> Basic Electronics</strong>
+            <p style="font-size: 0.82rem; color: var(--slate-600); margin-top: 0.3rem;">Basics &amp; Components, Ohm's Law &amp; Circuits, Diodes &amp; Transistors, Digital Electronics, Op-Amp &amp; Sensors</p>
+        </div>
+        <div style="padding: 1rem; border-radius: 14px; background: var(--blue-50); border: 1px solid var(--blue-100);">
+            <strong style="color: var(--blue-900);"><i class="fa-solid fa-microchip"></i> Microcontroller (8051)</strong>
+            <p style="font-size: 0.82rem; color: var(--slate-600); margin-top: 0.3rem;">Introduction to 8051, Architecture, Programming, Timers &amp; Interrupts, Interfacing &amp; Applications</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

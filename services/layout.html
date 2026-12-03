@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AdaptLearn — AI Adaptive Learning{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="{{ url_for('dashboard') if current_user else url_for('index') }}" class="brand">
+                <div class="brand-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+                <span>Adapt<span class="accent">Learn</span></span>
+            </a>
+
+            <div class="nav-links">
+                {% if current_user %}
+                    <a href="{{ url_for('dashboard') }}" class="nav-link"><i class="fa-solid fa-grid-2"></i> Dashboard</a>
+                    <a href="{{ url_for('progress_report') }}" class="nav-link"><i class="fa-solid fa-chart-column"></i> Progress Report</a>
+                    <span class="user-pill">
+                        <i class="fa-solid fa-user-circle" style="color: var(--blue-600);"></i>
+                        {{ current_user.name or current_user.username }}
+                    </span>
+                    <a href="{{ url_for('logout') }}" class="btn btn-outline" style="padding: 0.45rem 0.9rem; font-size: 0.85rem;">
+                        <i class="fa-solid fa-right-from-bracket"></i> Logout
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('index') }}" class="nav-link">Home</a>
+                    <a href="{{ url_for('login') }}" class="nav-link">Login</a>
+                    <a href="{{ url_for('register') }}" class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.85rem;">Register</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">
+                    <span><i class="fa-solid fa-circle-info"></i> {{ message }}</span>
+                    <button type="button" onclick="this.parentElement.remove()" style="background:none;border:none;cursor:pointer;font-size:1rem;color:inherit;">&times;</button>
+                </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <strong>AdaptLearn</strong> &bull; AI-Based Adaptive Learning Framework &bull; Python, C, Basic Electronics &amp; 8051 Microcontroller
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

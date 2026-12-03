@@ -1,0 +1,270 @@
+{% extends "layout.html" %}
+{% block title %}Progress Report — AdaptLearn{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;">
+    <a href="{{ url_for('dashboard') }}" class="btn btn-outline" style="padding: 0.45rem 0.9rem; font-size: 0.85rem;">
+        <i class="fa-solid fa-arrow-left"></i> Back to Dashboard
+    </a>
+</div>
+
+<div class="hero-banner">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; flex-wrap: wrap;">
+        <div>
+            <span class="badge" style="background: rgba(255,255,255,0.2); color: #ffffff; margin-bottom: 0.5rem;">
+                <i class="fa-solid fa-chart-line"></i> Student Performance Analytics
+            </span>
+            <h1 style="font-size: 1.85rem; font-weight: 800; margin-bottom: 0.3rem;">
+                Progress Report — {{ student.name or student.username }}
+            </h1>
+            <p style="font-size: 0.94rem;">
+                Track your Initial Score, AI Assigned Level, Final Score, Improvement %, Weak Topics, and Strong Topics across all 20 topics.
+            </p>
+        </div>
+
+        <div style="background: #ffffff; color: var(--blue-900); border-radius: 18px; padding: 1rem 1.5rem; text-align: center; min-width: 190px;">
+            <div style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: var(--slate-600);">Overall Completion</div>
+            <div style="font-size: 1.9rem; font-weight: 900; color: var(--blue-700);">{{ report.overall_pct }}%</div>
+            <div style="font-size: 0.82rem; font-weight: 700; color: var(--slate-600);">{{ report.total_completed }} / 20 Topics Done</div>
+        </div>
+    </div>
+</div>
+
+<!-- Subject KPI Summary Cards -->
+<div class="grid-4" style="margin-bottom: 1.5rem;">
+    {% for s in report.subject_summaries %}
+    <div class="card">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
+            <strong style="color: var(--blue-900); font-size: 0.98rem;">{{ s.name }}</strong>
+            <span class="badge badge-blue">{{ s.level }}</span>
+        </div>
+        <div style="font-size: 0.84rem; color: var(--slate-600); display: flex; flex-direction: column; gap: 0.25rem;">
+            <div>Initial Score: <strong>{{ s.initial_score }}%</strong></div>
+            <div>Avg Final Score: <strong>{{ s.avg_final_score }}%</strong></div>
+            <div>
+                Improvement:
+                <strong style="color: {% if s.improvement_pct > 0 %}var(--green-600){% elif s.improvement_pct < 0 %}var(--red-600){% else %}var(--slate-700){% endif %};">
+                    {{ '+' if s.improvement_pct > 0 else '' }}{{ s.improvement_pct }}%
+                </strong>
+            </div>
+            <div>Completed: <strong>{{ s.completed_topics }} / {{ s.total_topics }}</strong></div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Weak & Strong Topics Boxes (Requirement 6 & 9) -->
+<div class="grid-2" style="margin-bottom: 1.5rem;">
+    <div class="weak-box">
+        <h2 style="font-size: 1.05rem; font-weight: 800; margin-bottom: 0.5rem;">
+            <i class="fa-solid fa-triangle-exclamation"></i> Weak Topics (Study First)
+        </h2>
+        {% if report.weak_topics %}
+            <ul style="padding-left: 1.2rem; font-size: 0.88rem; display: flex; flex-direction: column; gap: 0.35rem;">
+                {% for w in report.weak_topics %}
+                <li><strong>{{ w }}</strong></li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p style="font-size: 0.9rem;">No weak topics flagged yet! Take an Initial or Final Quiz to analyze your mastery.</p>
+        {% endif %}
+    </div>
+
+    <div class="strong-box">
+        <h2 style="font-size: 1.05rem; font-weight: 800; margin-bottom: 0.5rem;">
+            <i class="fa-solid fa-circle-check"></i> Strong Topics
+        </h2>
+        {% if report.strong_topics %}
+            <ul style="padding-left: 1.2rem; font-size: 0.88rem; display: flex; flex-direction: column; gap: 0.35rem;">
+                {% for st in report.strong_topics %}
+                <li><strong>{{ st }}</strong></li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p style="font-size: 0.9rem;">Strong topics will appear here as you ace quizzes.</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Chart.js Analytics Section -->
+<div class="grid-2" style="margin-bottom: 1.5rem;">
+    <div class="card">
+        <h2 style="font-size: 1.1rem; font-weight: 800; color: var(--blue-900); margin-bottom: 0.25rem;">
+            <i class="fa-solid fa-chart-bar" style="color: var(--blue-600);"></i> Initial vs Final Score Comparison
+        </h2>
+        <p style="font-size: 0.84rem; color: var(--slate-600); margin-bottom: 1rem;">Compares baseline Initial Score against Average Final Score per subject</p>
+        <div style="height: 270px; position: relative;">
+            <canvas id="comparisonChart"></canvas>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2 style="font-size: 1.1rem; font-weight: 800; color: var(--blue-900); margin-bottom: 0.25rem;">
+            <i class="fa-solid fa-chart-pie" style="color: var(--blue-600);"></i> Topics Completed per Subject
+        </h2>
+        <p style="font-size: 0.84rem; color: var(--slate-600); margin-bottom: 1rem;">Tracks how many of the 5 topics are unlocked &amp; mastered (&ge;70%)</p>
+        <div style="height: 270px; position: relative;">
+            <canvas id="completionChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Topic Progress Table (from `progress` table) -->
+<div class="card" style="margin-bottom: 1.5rem;">
+    <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--blue-900); margin-bottom: 0.9rem;">
+        <i class="fa-solid fa-table" style="color: var(--blue-600);"></i> Topic-by-Topic Progress Table
+    </h2>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Subject</th>
+                    <th>Topic</th>
+                    <th>Level</th>
+                    <th>Initial Score</th>
+                    <th>Final Score</th>
+                    <th>Improvement %</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in report.progress_rows %}
+                <tr>
+                    <td><strong>{{ row.subject_name }}</strong></td>
+                    <td>{{ row.topic_order }}. {{ row.topic_name }}</td>
+                    <td><span class="badge badge-blue">{{ row.level }}</span></td>
+                    <td>{{ row.initial_score }}%</td>
+                    <td><strong>{{ row.final_score }}%</strong></td>
+                    <td style="font-weight: 700; color: {% if row.improvement_pct > 0 %}var(--green-600){% elif row.improvement_pct < 0 %}var(--red-600){% else %}var(--slate-600){% endif %};">
+                        {{ '+' if row.improvement_pct > 0 else '' }}{{ row.improvement_pct }}%
+                    </td>
+                    <td>
+                        {% if row.status == 'completed' %}
+                            <span class="badge badge-green">Completed</span>
+                        {% elif row.status == 'unlocked' %}
+                            <span class="badge badge-blue">Unlocked</span>
+                        {% else %}
+                            <span class="badge badge-gray">Locked</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" style="text-align: center; color: var(--slate-600); padding: 1.5rem;">
+                        No subject progress recorded yet. Click any subject on the Dashboard to take your Initial Quiz!
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Quiz History Table (from `quiz_results` table) -->
+<div class="card">
+    <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--blue-900); margin-bottom: 0.9rem;">
+        <i class="fa-solid fa-clock-rotate-left" style="color: var(--blue-600);"></i> Recent Quiz Attempts
+    </h2>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Subject</th>
+                    <th>Quiz Type</th>
+                    <th>Topic</th>
+                    <th>Level</th>
+                    <th>Score</th>
+                    <th>Review</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for h in report.history_rows %}
+                <tr>
+                    <td><strong>{{ h.subject_name }}</strong></td>
+                    <td><span class="badge {{ 'badge-blue' if h.quiz_type == 'initial' else 'badge-green' }}">{{ h.quiz_type|capitalize }}</span></td>
+                    <td>{{ h.topic_name or 'All Sub-Topics (Initial)' }}</td>
+                    <td>{{ h.assigned_level }}</td>
+                    <td><strong>{{ h.score_percentage }}%</strong> ({{ h.correct_answers }}/{{ h.total_questions }})</td>
+                    <td>
+                        <a href="{{ url_for('quiz_result', result_id=h.id) }}" class="btn btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">
+                            View Review
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" style="text-align: center; color: var(--slate-600); padding: 1.5rem;">
+                        No quizzes taken yet.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const chartData = {{ report.chart | tojson }};
+    const summaries = {{ report.subject_summaries | tojson }};
+
+    const ctx1 = document.getElementById("comparisonChart").getContext("2d");
+    new Chart(ctx1, {
+        type: "bar",
+        data: {
+            labels: chartData.labels,
+            datasets: [
+                {
+                    label: "Initial Score (%)",
+                    data: chartData.initial_scores,
+                    backgroundColor: "rgba(147, 197, 253, 0.85)",
+                    borderColor: "#3b82f6",
+                    borderWidth: 1.5,
+                    borderRadius: 6
+                },
+                {
+                    label: "Avg Final Score (%)",
+                    data: chartData.final_scores,
+                    backgroundColor: "rgba(37, 99, 235, 0.9)",
+                    borderColor: "#1d4ed8",
+                    borderWidth: 1.5,
+                    borderRadius: 6
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { beginAtZero: true, max: 100 }
+            }
+        }
+    });
+
+    const ctx2 = document.getElementById("completionChart").getContext("2d");
+    new Chart(ctx2, {
+        type: "bar",
+        data: {
+            labels: summaries.map(s => s.name),
+            datasets: [{
+                label: "Completed Topics (out of 5)",
+                data: summaries.map(s => s.completed_topics),
+                backgroundColor: "rgba(22, 163, 74, 0.85)",
+                borderColor: "#15803d",
+                borderWidth: 1.5,
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { beginAtZero: true, max: 5, ticks: { stepSize: 1 } }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

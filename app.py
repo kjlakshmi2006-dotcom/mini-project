@@ -79,7 +79,7 @@ def register():
         else:
             flash(result, "danger")
 
-    return render_template("register.html")
+    return render_template("auth/register.html")
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -101,7 +101,7 @@ def login():
         else:
             flash(result, "danger")
 
-    return render_template("login.html")
+    return render_template("auth/login.html")
 
 
 @app.route("/logout")

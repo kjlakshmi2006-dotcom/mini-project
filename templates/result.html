@@ -1,0 +1,201 @@
+{% extends "layout.html" %}
+{% block title %}Quiz Result &amp; Review — AdaptLearn{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 1rem;">
+    <a href="{{ url_for('subject_view', subject_code=result.subject_code) }}" class="btn btn-outline" style="padding: 0.45rem 0.9rem; font-size: 0.85rem;">
+        <i class="fa-solid fa-arrow-left"></i> Back to {{ result.subject_name }}
+    </a>
+</div>
+
+<!-- Score & AI Classification / Next Topic Decision Banner -->
+<div class="hero-banner">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap;">
+        <div style="max-width: 720px;">
+            <span class="badge" style="background: rgba(255,255,255,0.22); color: #ffffff; margin-bottom: 0.5rem;">
+                {% if result.quiz_type == 'initial' %}
+                    <i class="fa-solid fa-brain"></i> AI Level Analysis Complete
+                {% else %}
+                    <i class="fa-solid fa-flag-checkered"></i> Final Topic Assessment Result
+                {% endif %}
+            </span>
+
+            {% if result.quiz_type == 'initial' %}
+                <h1 style="font-size: 1.9rem; font-weight: 800; margin-bottom: 0.4rem;">
+                    {{ result.subject_name }} — Assigned Level: {{ result.assigned_level }}
+                </h1>
+                <p style="font-size: 0.95rem;">
+                    Classification Rule: &lt;40% = Basic | 40%–70% = Intermediate | &gt;70% = Advanced.
+                    Your notes, video clips, and topic quizzes are now tailored to <strong>{{ result.assigned_level }}</strong>.
+                </p>
+            {% else %}
+                {% if result.passed %}
+                    <h1 style="font-size: 1.9rem; font-weight: 800; margin-bottom: 0.4rem;">
+                        Great Job! Completed "{{ result.topic_name }}"
+                    </h1>
+                    <p style="font-size: 0.95rem;">
+                        You scored <strong>{{ result.score_percentage }}%</strong> (&ge;70% required).
+                        {% if result.all_completed %}
+                            All 5 topics in {{ result.subject_name }} are now completed!
+                        {% elif result.next_topic %}
+                            Next Topic <strong>"{{ result.next_topic.name }}"</strong> is now unlocked!
+                        {% endif %}
+                    </p>
+                {% else %}
+                    <h1 style="font-size: 1.9rem; font-weight: 800; margin-bottom: 0.4rem;">
+                        Need More Practice on "{{ result.topic_name }}"
+                    </h1>
+                    <p style="font-size: 0.95rem;">
+                        You scored <strong>{{ result.score_percentage }}%</strong> (below the 70% threshold). The next topic remains locked — please re-read this topic's notes and video, then retake the Final Quiz.
+                    </p>
+                {% endif %}
+            {% endif %}
+        </div>
+
+        <!-- Score Circle Card -->
+        <div style="background: #ffffff; color: var(--blue-900); border-radius: 20px; padding: 1.25rem 1.75rem; text-align: center; min-width: 175px; box-shadow: 0 8px 24px rgba(0,0,0,0.12);">
+            <div style="font-size: 0.78rem; font-weight: 800; text-transform: uppercase; color: var(--slate-600);">Your Score</div>
+            <div style="font-size: 2.3rem; font-weight: 900; color: {% if result.score_percentage >= 70 %}var(--green-600){% elif result.score_percentage >= 40 %}var(--amber-600){% else %}var(--red-600){% endif %};">
+                {{ result.score_percentage }}%
+            </div>
+            <div style="font-size: 0.85rem; font-weight: 700; color: var(--slate-700);">
+                {{ result.correct_answers }} / {{ result.total_questions }} Correct
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Buttons (Requirement 10) -->
+    <div style="margin-top: 1.35rem; display: flex; gap: 0.85rem; flex-wrap: wrap;">
+        {% if result.quiz_type == 'initial' %}
+            <a href="{{ url_for('subject_view', subject_code=result.subject_code) }}" class="btn btn-white">
+                <i class="fa-solid fa-route"></i> View Study Path &amp; Weak Topics
+            </a>
+            {% if result.next_topic %}
+            <a href="{{ url_for('notes_view', subject_code=result.subject_code, topic_slug=result.next_topic.slug) }}" class="btn" style="background: rgba(255,255,255,0.18); color: #ffffff; border: 1.5px solid rgba(255,255,255,0.4);">
+                <i class="fa-solid fa-play"></i> Start Topic 1: {{ result.next_topic.name }}
+            </a>
+            {% endif %}
+        {% else %}
+            {% if result.passed %}
+                {% if result.all_completed %}
+                    <a href="{{ url_for('subject_completion', subject_code=result.subject_code) }}" class="btn btn-success">
+                        <i class="fa-solid fa-award"></i> View Completion Page &amp; Certificate
+                    </a>
+                {% elif result.next_topic %}
+                    <a href="{{ url_for('notes_view', subject_code=result.subject_code, topic_slug=result.next_topic.slug) }}" class="btn btn-success">
+                        <i class="fa-solid fa-arrow-right"></i> Go to Next Topic: {{ result.next_topic.name }}
+                    </a>
+                {% endif %}
+            {% else %}
+                <a href="{{ url_for('notes_view', subject_code=result.subject_code, topic_slug=result.topic_slug) }}" class="btn btn-danger">
+                    <i class="fa-solid fa-book-open"></i> Read Same Topic Again
+                </a>
+                <a href="{{ url_for('final_quiz', subject_code=result.subject_code, topic_slug=result.topic_slug) }}" class="btn btn-white">
+                    <i class="fa-solid fa-rotate"></i> Retake Final Quiz
+                </a>
+            {% endif %}
+        {% endif %}
+        <a href="{{ url_for('progress_report') }}" class="btn" style="background: rgba(255,255,255,0.18); color: #ffffff; border: 1.5px solid rgba(255,255,255,0.4);">
+            <i class="fa-solid fa-chart-column"></i> View Progress Report
+        </a>
+    </div>
+</div>
+
+<!-- Weak Topics (RED BOX) & Strong Topics (GREEN BOX) (Requirement 6) -->
+<div class="grid-2" style="margin-bottom: 1.75rem;">
+    <div class="weak-box">
+        <h2 style="font-size: 1.05rem; font-weight: 800; margin-bottom: 0.5rem;">
+            <i class="fa-solid fa-circle-xmark"></i> Weak Topics (Need More Practice)
+        </h2>
+        {% if result.weak_topics %}
+            <ul style="padding-left: 1.2rem; font-size: 0.92rem; display: flex; flex-direction: column; gap: 0.35rem;">
+                {% for w in result.weak_topics %}
+                <li><strong>{{ w }}</strong></li>
+                {% endfor %}
+            </ul>
+            <p style="font-size: 0.84rem; margin-top: 0.7rem; font-weight: 700;">
+                <i class="fa-solid fa-lightbulb"></i> Recommendation: Study your Weak Topics first before moving ahead!
+            </p>
+        {% else %}
+            <p style="font-size: 0.92rem;">Awesome! Zero weak topics detected in this quiz.</p>
+        {% endif %}
+    </div>
+
+    <div class="strong-box">
+        <h2 style="font-size: 1.05rem; font-weight: 800; margin-bottom: 0.5rem;">
+            <i class="fa-solid fa-circle-check"></i> Strong Topics
+        </h2>
+        {% if result.strong_topics %}
+            <ul style="padding-left: 1.2rem; font-size: 0.92rem; display: flex; flex-direction: column; gap: 0.35rem;">
+                {% for s in result.strong_topics %}
+                <li><strong>{{ s }}</strong> — Well understood!</li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p style="font-size: 0.92rem;">Review the explanations below to turn weak topics into strong topics.</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Question-by-Question Review Page (Requirement 5) -->
+<div class="card">
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.15rem; flex-wrap: wrap; gap: 0.5rem;">
+        <h2 style="font-size: 1.2rem; font-weight: 800; color: var(--blue-900);">
+            <i class="fa-solid fa-clipboard-list" style="color: var(--blue-600);"></i> Question-by-Question Answer Review
+        </h2>
+        <div style="display: flex; gap: 0.6rem;">
+            <span class="badge badge-green"><i class="fa-solid fa-check"></i> Correct: {{ result.correct_answers }}</span>
+            <span class="badge badge-red"><i class="fa-solid fa-xmark"></i> Wrong: {{ result.total_questions - result.correct_answers }}</span>
+        </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 1rem;">
+        {% for item in result.review %}
+        <div class="card {{ 'review-correct' if item.is_correct else 'review-wrong' }}" style="padding: 1.15rem;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.5rem; flex-wrap: wrap;">
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    {% if item.is_correct %}
+                        <span style="color: var(--green-600); font-size: 1.25rem;" title="Correct"><i class="fa-solid fa-circle-check"></i></span>
+                    {% else %}
+                        <span style="color: var(--red-600); font-size: 1.25rem;" title="Wrong"><i class="fa-solid fa-circle-xmark"></i></span>
+                    {% endif %}
+                    <strong style="color: var(--slate-900);">Question {{ item.index }}</strong>
+                    <span class="badge badge-blue">{{ item.sub_topic }}</span>
+                </div>
+
+                {% if item.is_correct %}
+                    <span class="badge badge-green">&#10004; Correct</span>
+                {% else %}
+                    <span class="badge badge-red">&#10008; Wrong</span>
+                {% endif %}
+            </div>
+
+            <p style="font-size: 0.96rem; font-weight: 600; color: var(--slate-900); margin-bottom: 0.75rem;">
+                {{ item.question }}
+            </p>
+
+            <div class="grid-2" style="gap: 0.75rem; font-size: 0.88rem;">
+                <div style="padding: 0.65rem 0.9rem; border-radius: 10px; background: {% if item.is_correct %}var(--green-50){% else %}var(--red-50){% endif %}; border: 1px solid {% if item.is_correct %}var(--green-200){% else %}var(--red-200){% endif %};">
+                    <strong>Your Answer:</strong>
+                    {% if item.student_answer == 'Not Answered' %}
+                        Not Answered
+                    {% else %}
+                        {{ item.student_answer }}. {{ item.student_answer_text }}
+                    {% endif %}
+                </div>
+
+                <div style="padding: 0.65rem 0.9rem; border-radius: 10px; background: var(--green-50); border: 1px solid var(--green-200); color: var(--green-700);">
+                    <strong>Correct Answer:</strong> {{ item.correct_answer }}. {{ item.correct_answer_text }}
+                </div>
+            </div>
+
+            {% if not item.is_correct %}
+            <div class="explanation-box">
+                <strong><i class="fa-solid fa-lightbulb"></i> Explanation:</strong> {{ item.explanation }}
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

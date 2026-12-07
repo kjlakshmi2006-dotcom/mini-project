@@ -23,7 +23,8 @@ from services.report_service import get_student_performance_data
 from services.framework_service import (
     get_dashboard_subjects, get_subject_overview, get_subject_info,
     get_topic_info, get_initial_quiz_questions, get_final_quiz_questions,
-    evaluate_initial_quiz, evaluate_final_quiz, get_quiz_result_detail,
+    get_mastery_quiz_questions, evaluate_initial_quiz, evaluate_final_quiz,
+    evaluate_mastery_quiz, get_quiz_result_detail,
     get_adaptive_notes_and_video, get_full_progress_report
 )
 
@@ -79,7 +80,7 @@ def register():
         else:
             flash(result, "danger")
 
-    return render_template("auth/register.html")
+    return render_template("register.html")
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -101,7 +102,7 @@ def login():
         else:
             flash(result, "danger")
 
-    return render_template("auth/login.html")
+    return render_template("login.html")
 
 
 @app.route("/logout")
@@ -245,6 +246,54 @@ def submit_final_quiz(subject_code, topic_slug):
     result_id = evaluate_final_quiz(sid, subject_code, topic_slug, answers)
     if not result_id:
         flash("Unable to evaluate final quiz.", "danger")
+        return redirect(url_for("subject_view", subject_code=subject_code))
+
+    return redirect(url_for("quiz_result", result_id=result_id))
+
+
+@app.route("/quiz/mastery/<subject_code>")
+@login_required
+def mastery_quiz(subject_code):
+    sid = _current_student_id()
+    overview = get_subject_overview(sid, subject_code)
+    if not overview:
+        flash("Subject not found.", "danger")
+        return redirect(url_for("dashboard"))
+
+    if not overview["is_completed"]:
+        flash("Complete all 5 topics first to unlock the 10-MCQ Mixed Mastery Quiz.", "warning")
+        return redirect(url_for("subject_view", subject_code=subject_code))
+
+    questions = get_mastery_quiz_questions(subject_code)
+    return render_template(
+        "quiz.html",
+        quiz_type="mastery",
+        subject=overview["subject"],
+        topic=None,
+        level="Mixed (Tougher)",
+        questions=questions,
+        submit_url=url_for("submit_mastery_quiz", subject_code=subject_code),
+        duration_seconds=600
+    )
+
+
+@app.route("/quiz/mastery/<subject_code>/submit", methods=["POST"])
+@login_required
+def submit_mastery_quiz(subject_code):
+    sid = _current_student_id()
+    overview = get_subject_overview(sid, subject_code)
+    if not overview or not overview["is_completed"]:
+        flash("Complete all 5 topics before submitting the Mixed Mastery Quiz.", "warning")
+        return redirect(url_for("dashboard"))
+
+    answers = {}
+    for key, val in request.form.items():
+        if key.startswith("q_"):
+            answers[key[2:]] = val
+
+    result_id = evaluate_mastery_quiz(sid, subject_code, answers)
+    if not result_id:
+        flash("Unable to evaluate mixed mastery quiz.", "danger")
         return redirect(url_for("subject_view", subject_code=subject_code))
 
     return redirect(url_for("quiz_result", result_id=result_id))

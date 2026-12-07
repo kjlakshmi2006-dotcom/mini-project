@@ -32,14 +32,34 @@ class TestMultiSubjectFramework(unittest.TestCase):
                 slug = t["slug"]
                 total_topics += 1
                 self.assertIn(slug, notes[code]["topics"])
+                topic_video_ids = set()
                 for lvl in ("Basic", "Intermediate", "Advanced"):
                     self.assertIn(lvl, notes[code]["topics"][slug]["levels"])
-                    self.assertTrue(notes[code]["topics"][slug]["levels"][lvl]["video_url"].startswith("https://"))
+                    lvl_note = notes[code]["topics"][slug]["levels"][lvl]
+                    self.assertIn("youtube.com/embed/", lvl_note["video_url"])
+                    self.assertIn("end=1200", lvl_note["video_url"])
+                    self.assertEqual(lvl_note["duration"], "20 min")
+                    self.assertTrue(lvl_note.get("watch_url", "").startswith("https://www.youtube.com/watch?v="))
+                    vid = lvl_note["video_url"].split("/embed/")[-1].split("?")[0]
+                    topic_video_ids.add(vid)
                     fqs = qbank[code]["topics"][slug][lvl]
                     self.assertEqual(len(fqs), 10)
                     # Ensure final quiz questions differ from initial quiz
                     for fq in fqs:
                         self.assertNotIn(fq["question"], init_qs)
+                self.assertEqual(len(topic_video_ids), 1)
+
+            # Verify 10-MCQ mixed mastery_quiz across all 5 topics
+            self.assertIn("mastery_quiz", qbank[code])
+            m_qs = qbank[code]["mastery_quiz"]
+            self.assertEqual(len(m_qs), 10)
+            sub_counts = {}
+            for mq in m_qs:
+                self.assertEqual(len(mq["options"]), 4)
+                self.assertNotIn(mq["question"], init_qs)
+                sub_counts[mq["sub_topic"]] = sub_counts.get(mq["sub_topic"], 0) + 1
+            self.assertEqual(len(sub_counts), 5)
+            self.assertTrue(all(v == 2 for v in sub_counts.values()))
 
         self.assertEqual(total_topics, 20)
 
@@ -122,10 +142,14 @@ class TestMultiSubjectFramework(unittest.TestCase):
         self.assertEqual(r_locked.status_code, 200)
         self.assertIn("Complete the previous topic with at least 70%", r_locked.get_data(as_text=True))
 
-        # 5. Open Topic 1 (Basics) notes -> must show Intermediate notes & video
+        # 5. Open Topic 1 (Basics) notes -> must show Intermediate notes & compulsory 20-min YouTube video
         r_notes = self.client.get("/notes/python/basics")
         self.assertEqual(r_notes.status_code, 200)
-        self.assertIn("Intermediate", r_notes.get_data(as_text=True))
+        notes_html = r_notes.get_data(as_text=True)
+        self.assertIn("Intermediate", notes_html)
+        self.assertIn("Compulsory YouTube Video", notes_html)
+        self.assertIn("Duration: 20 min", notes_html)
+        self.assertIn("https://www.youtube.com/embed/", notes_html)
 
         # 6. Fail Topic 1 Final Quiz (score 40% < 70%) -> Need More Practice, Topic 2 stays LOCKED
         final_qs = qbank["python"]["topics"]["basics"]["Intermediate"]
@@ -166,7 +190,43 @@ class TestMultiSubjectFramework(unittest.TestCase):
         self.assertIn("Initial vs Final Score Comparison", prog_html)
         self.assertIn("+40.0%", prog_html)  # 90% final - 50% initial = +40.0%
 
-        print("[TEST PASS] Full multi-subject framework flow (Register -> Initial Quiz -> AI Level & Weak Topics -> Adaptive Notes -> Final Quiz Fail/Pass Lock/Unlock -> Progress Report) verified!")
+        # 9. Mixed Mastery Quiz must be blocked until all 5 topics are completed
+        r_m_locked = self.client.get("/quiz/mastery/python", follow_redirects=True)
+        self.assertIn("Complete all 5 topics first", r_m_locked.get_data(as_text=True))
+
+        # 10. Complete remaining topics (loops, functions, oop, file_handling_exception)
+        for slug in ("loops", "functions", "oop", "file_handling_exception"):
+            t_qs = qbank["python"]["topics"][slug]["Intermediate"]
+            t_data = {f"q_{i+1}": item["correct"] for i, item in enumerate(t_qs)}
+            r_t = self.client.post(f"/quiz/final/python/{slug}/submit", data=t_data, follow_redirects=True)
+            self.assertEqual(r_t.status_code, 200)
+            if slug == "file_handling_exception":
+                self.assertIn("Take 10-MCQ Mixed Mastery Quiz (All Topics)", r_t.get_data(as_text=True))
+
+        # 11. Now open and submit the 10-MCQ Mixed Mastery Quiz
+        r_mastery = self.client.get("/quiz/mastery/python")
+        self.assertEqual(r_mastery.status_code, 200)
+        m_html = r_mastery.get_data(as_text=True)
+        self.assertIn("Final Mixed Mastery Quiz (10 MCQs)", m_html)
+        self.assertIn("10:00", m_html)
+
+        m_qs = qbank["python"]["mastery_quiz"]
+        m_submit = {}
+        for idx, item in enumerate(m_qs):
+            # Answer 8 correctly (80%), miss both OOP questions (indices 6,7)
+            if idx in (6, 7):
+                m_submit[f"q_{idx+1}"] = "A" if item["correct"] != "A" else "B"
+            else:
+                m_submit[f"q_{idx+1}"] = item["correct"]
+
+        r_m_res = self.client.post("/quiz/mastery/python/submit", data=m_submit, follow_redirects=True)
+        self.assertEqual(r_m_res.status_code, 200)
+        m_res_html = r_m_res.get_data(as_text=True)
+        self.assertIn("Mixed Mastery Assessment: 80.0%", m_res_html)
+        self.assertIn("You are weak in OOP - Need more practice in OOP", m_res_html)
+        self.assertIn("View Completion Certificate", m_res_html)
+
+        print("[TEST PASS] Full multi-subject framework flow + post-completion 10-MCQ Mixed Mastery Quiz verified!")
 
 
 if __name__ == "__main__":
